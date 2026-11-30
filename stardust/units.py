@@ -57,6 +57,7 @@ class UnitDefinition:
 ELEC_POTENTIAL = "elec-potential-dc"
 ELEC_POTENTIAL_AC = "elec-potential-ac"
 DISTANCE = "distance"
+PRESSURE = "pressure"
 
 def make_units():
 	unit_list = []
@@ -85,7 +86,17 @@ def make_units():
 	unit_list.append(UnitDefinition(DISTANCE, "ft", lambda x: x*0.3048, lambda x: x/0.3048, aliases=["foot", "feet"]))
 	unit_list.append(UnitDefinition(DISTANCE, "in", lambda x: x*0.0254, lambda x: x*39.3701, aliases=["inch"]))
 	unit_list.append(UnitDefinition(DISTANCE, "mil", lambda x: x*2.54e-5, lambda x: x/2.54e-5 ))
-
+	
+	# Pressure (base unit: Pa)
+	unit_list.append(UnitDefinition(PRESSURE, "Pa", lambda x: x, lambda x: x, True, aliases=["pascal"]))
+	unit_list.append(UnitDefinition(PRESSURE, "kPa", lambda x: x*1e3, lambda x: x/1e3, aliases=["kilopascal"]))
+	unit_list.append(UnitDefinition(PRESSURE, "MPa", lambda x: x*1e6, lambda x: x/1e6, aliases=["megapascal"]))
+	unit_list.append(UnitDefinition(PRESSURE, "bar", lambda x: x*1e5, lambda x: x/1e5, aliases=["bars"]))
+	unit_list.append(UnitDefinition(PRESSURE, "mbar", lambda x: x*1e2, lambda x: x/1e2, aliases=["millibar", "hPa", "hectopascal"]))
+	unit_list.append(UnitDefinition(PRESSURE, "atm", lambda x: x*101325, lambda x: x/101325, aliases=["atmosphere"]))
+	unit_list.append(UnitDefinition(PRESSURE, "psi", lambda x: x*6894.757293168361, lambda x: x/6894.757293168361, aliases=["lbf/in2"]))
+	unit_list.append(UnitDefinition(PRESSURE, "Torr", lambda x: x*(101325/760), lambda x: x/(101325 / 760), aliases=["torr"]))
+	unit_list.append(UnitDefinition(PRESSURE, "mmHg", lambda x: x*133.322387415, lambda x: x/133.322387415))
 	
 	return unit_list
 
