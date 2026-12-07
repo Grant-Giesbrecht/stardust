@@ -114,18 +114,29 @@ def randrange(start:float, stop:float, bin_size:float=None):
 	
 	return rval
 
-def closest_indices(freq, target):
-	freq = np.asarray(freq)
+def closest_indices(values, target):
+	"""
+	Returns the index of `values` that is closest to `target`. If `target` is a 
+	list, returns a list of indices.
+	
+	Params:
+		values (list): List in which to search for target.
+		target (float or list): Number to search for in values.
+	
+	Returns:
+		int or list: Index or indices of item in `values` best matching `target`
+	"""
+	values = np.asarray(values)
 	target = np.asarray(target)
 
-	# positions where each target value would be inserted to keep freq sorted
-	idx = np.searchsorted(freq, target)
+	# positions where each target value would be inserted to keep values sorted
+	idx = np.searchsorted(values, target)
 
 	# clip so we can safely look at idx-1 and idx
-	idx = np.clip(idx, 1, len(freq) - 1)
+	idx = np.clip(idx, 1, len(values) - 1)
 
-	left = freq[idx - 1]
-	right = freq[idx]
+	left = values[idx - 1]
+	right = values[idx]
 
 	# choose whichever neighbor is actually closer
 	closer_left = np.abs(target - left) <= np.abs(target - right)
@@ -138,20 +149,16 @@ def merge_lists(*arrays, decimals=9):
 	Merge multiple 1D arrays (e.g. a coarse sweep + one or more fine-resolution
 	regions) into a single sorted array with duplicate values removed.
 
-	Parameters
-	----------
-	*arrays : array_like
-		Any number of 1D arrays to merge.
-	decimals : int, optional
-		Rounding precision used to detect "duplicate" values, since
-		floating-point values from different linspace calls that are
-		conceptually equal (e.g. 5.0 from both arrays) may differ in the
-		last bit. Default 9.
+	Parameters:
+		*arrays (array_like): Any number of 1D arrays to merge.
+		decimals (int, optional): Rounding precision used to detect "duplicate"
+			values, since floating-point values from different linspace calls
+			that are	conceptually equal (e.g. 5.0 from both arrays) may
+			differ in the last bit. Default 9.
+		
 
-	Returns
-	-------
-	np.ndarray
-		Sorted, de-duplicated union of all input arrays.
+	Returns:
+		np.ndarray: Sorted, de-duplicated union of all input arrays.
 	"""
 	combined = np.concatenate([np.asarray(a).ravel() for a in arrays])
 	combined = np.sort(combined)
@@ -166,14 +173,10 @@ def nanlen(x):
 	"""
 	Returns the length of a list, excluding all np.nan values.
 
-	Parameters
-	----------
-	x: array_like
-		1D array to count
+	Parameters:
+		x (array_like):	1D array to count
 	
-	Returns
-	-------
-	int
-		Length of array excluding np.nan elements.
+	Returns:
+		int: Length of array excluding np.nan elements.
 	"""
 	return np.count_nonzero(~np.isnan(x))
