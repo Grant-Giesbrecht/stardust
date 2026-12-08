@@ -176,15 +176,15 @@ def make_units():
 	
 	# Length
 	unit_list.append(UnitDefinition(DISTANCE, "m", lambda x: x, lambda x: x, True, aliases=[("meter", EXPD), ("meters", EXPD), ("metre", EXPD), ("metres", EXPD)], allow_prefixes=ABBR))
-	unit_list.append(UnitDefinition(DISTANCE, "mi", lambda x: x*1609.344, lambda x: x/1609.344, aliases=["mile"]))
+	unit_list.append(UnitDefinition(DISTANCE, "mi", lambda x: x*1609.344, lambda x: x/1609.344, aliases=["mile", "miles"]))
 	unit_list.append(UnitDefinition(DISTANCE, "ft", lambda x: x*0.3048, lambda x: x/0.3048, aliases=["foot", "feet"]))
-	unit_list.append(UnitDefinition(DISTANCE, "in", lambda x: x*0.0254, lambda x: x*39.3701, aliases=["inch"]))
+	unit_list.append(UnitDefinition(DISTANCE, "in", lambda x: x*0.0254, lambda x: x*39.3701, aliases=["inch", "inches"]))
 	unit_list.append(UnitDefinition(DISTANCE, "mil", lambda x: x*2.54e-5, lambda x: x/2.54e-5 ))
 	
 	# Pressure
 	unit_list.append(UnitDefinition(PRESSURE, "Pa", lambda x: x, lambda x: x, True, aliases=[("pascal", EXPD), ("pascals", EXPD)], allow_prefixes=ABBR))
 	unit_list.append(UnitDefinition(PRESSURE, "bar", lambda x: x*1e5, lambda x: x/1e5, aliases=[("bars", EXPD)], allow_prefixes=ABBR|EXPD)) # "bar" is both symbol and word: mbar, millibar
-	unit_list.append(UnitDefinition(PRESSURE, "atm", lambda x: x*101325, lambda x: x/101325, aliases=["atmosphere"]))
+	unit_list.append(UnitDefinition(PRESSURE, "atm", lambda x: x*101325, lambda x: x/101325, aliases=["atmosphere", "atmospheres"]))
 	unit_list.append(UnitDefinition(PRESSURE, "psi", lambda x: x*6894.757293168361, lambda x: x/6894.757293168361, aliases=["lbf/in2"], allow_prefixes=ABBR)) # kpsi
 	unit_list.append(UnitDefinition(PRESSURE, "Torr", lambda x: x*(101325/760), lambda x: x/(101325 / 760), aliases=[("torr", EXPD)], allow_prefixes=ABBR)) # mTorr, millitorr
 	unit_list.append(UnitDefinition(PRESSURE, "mmHg", lambda x: x*133.322387415, lambda x: x/133.322387415))
