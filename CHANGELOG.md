@@ -16,6 +16,11 @@ Entries begin at 0.2.0; earlier releases predate this file.
   itself. See [Writing into an open file](docs/tome/python.md#writing-into-an-open-file).
 - Additional units added to UnitConverter, as well as aliases for alternative unit
   names.
+- **Scientific prefixes in `UnitConverter`**: each unit name and alias declares
+  which prefixes it accepts (`PrefixMode.NONE`, `ABBREVIATED` as in `kV`, or
+  `EXPANDED` as in `kilometer`), so prefixed units no longer need their own
+  `UnitDefinition`. Aliases may be given as `(name, PrefixMode)` tuples. The full
+  SI prefix table (quecto to quetta) is in `stardust.units.PREFIXES`.
 
 ### Changed
 
