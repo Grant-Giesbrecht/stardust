@@ -54,7 +54,7 @@ def test_convert_identity(converter):
         (1, "V", "uV", 1_000_000.0),
         (1, "km", "m", 1000.0),
         (1, "mi", "ft", 5280.0),
-        (3.28084, "ft", "m", pytest.approx(1.0, rel=1e-3)),
+        (3.28084, "ft", "m", 1.0),
     ],
 )
 def test_convert_known_pairs(converter, value, from_u, to_u, expected):
@@ -147,3 +147,59 @@ def test_alias_tuples_and_strings():
     u = UnitDefinition("t", "X", lambda x: x, lambda x: x, aliases=["ex", ("exes", UnitDefinition.EXPANDED_PREFIX)])
     assert u.aliases == ["ex", "exes"]
     assert u.names() == [("X", PrefixMode.NONE), ("ex", PrefixMode.NONE), ("exes", PrefixMode.EXPANDED)]
+
+
+# ------------------------------------------------------------------
+# Unit-type check
+# ------------------------------------------------------------------
+
+@pytest.mark.parametrize("from_u,to_u", [("Vpp", "V"), ("m", "Pa"), ("kV", "km")])
+def test_convert_between_unit_types_raises(converter, from_u, to_u):
+    with pytest.raises(Exception, match="Incompatible units"):
+        converter.convert(1, from_u, to_u)
+
+
+# ------------------------------------------------------------------
+# Case-insensitive fallback
+# ------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "value,from_u,to_u,expected",
+    [
+        (1, "v", "mV", 1000.0),        # base unit, wrong case
+        (1, "PA", "Pa", 1.0),
+        (1, "PSI", "psi", 1.0),
+        (1, "kpa", "Pa", 1000.0),      # correct prefix, base name wrong case
+        (1, "mv", "V", 1e-3),
+        (1, "Mv", "V", 1e6),           # prefix case still decides: M is mega
+        (1, "kiloMETER", "m", 1000.0),
+        (1, "mtorr", "Torr", 1e-3),
+        (1, "MILE", "ft", 5280.0),
+        (1, "dbv", "dBV", 1.0),
+    ],
+)
+def test_case_insensitive_base_name(converter, value, from_u, to_u, expected):
+    assert converter.convert(value, from_u, to_u) == pytest.approx(expected, rel=1e-9)
+
+
+def test_case_sensitive_match_wins(converter):
+    # "mV" must stay millivolts, not fall through to anything case-folded
+    assert converter.convert(1, "mV", "V") == pytest.approx(1e-3)
+    # "Mm" is megameters, not millimeters
+    assert converter.convert(1, "Mm", "m") == pytest.approx(1e6)
+
+
+@pytest.mark.parametrize("name", ["Kpa", "KILOmeter", "MILLIbar"])
+def test_prefix_is_not_case_insensitive(converter, name):
+    assert converter.find_unit(name) is None
+
+
+def test_no_name_in_table_is_ambiguous_ignoring_case(converter):
+    from stardust.units import PREFIXES
+    for unit_ in converter.unit_list:
+        for name, _ in unit_.names():
+            for variant in (name.lower(), name.upper()):
+                converter.find_unit(variant)  # raises if ambiguous
+                for prefix in PREFIXES:
+                    for text in prefix.symbols + prefix.names:
+                        converter.find_unit(text + variant)

@@ -209,51 +209,78 @@ class UnitConverter:
 
 	def find_unit(self, unit_name:str):
 		''' Looks up a unit by name, including scientific prefixes the unit allows.
-
+		
+		The search runs in this order, stopping at the first stage that finds anything:
+			1. Exact name or alias, case-sensitive.
+			2. Prefix + name, case-sensitive.
+			3. Exact name or alias, ignoring case (ex: `v` finds `V`).
+			4. Prefix + name, with the prefix still case-sensitive but the name
+				ignoring case (ex: `kpa` finds kilo-`Pa`, but `Kpa` finds nothing,
+				and `MV` is megavolts, not millivolts).
+		
 		An exact name or alias always wins over a prefixed reading, so `mi` is
 		miles, not milli-`i`.
-
+		
 		Returns:
 			(UnitDefinition): The unit, or None if not found. Prefixed units are
 				returned as a new, scaled UnitDefinition.
-
+		
 		Raises:
-			Exception: If the name has more than one prefixed reading.
+			Exception: If a stage finds more than one different unit.
 		'''
-
-		# Exact match
-		for unit_ in self.unit_list:
-			if unit_.matches(unit_name):
-				return copy.copy(unit_)
-
-		# Prefixed match
-		candidates = []
+		
+		for ignore_case in (False, True):
+			for search in (self._find_exact, self._find_prefixed):
+				candidates = search(unit_name, ignore_case)
+				if len(candidates) > 1:
+					raise Exception(f"Ambiguous unit: {unit_name} could be any of {[c.name + ' (' + c.unit_type + ')' for c in candidates]}")
+				if candidates:
+					return candidates[0]
+		
+		return None
+	
+	@staticmethod
+	def _names_equal(a:str, b:str, ignore_case:bool) -> bool:
+		return a.casefold() == b.casefold() if ignore_case else a == b
+	
+	def _find_exact(self, unit_name:str, ignore_case:bool) -> list:
+		''' Units whose name or an alias is `unit_name`, with no prefix.'''
+		
+		return [copy.copy(unit_) for unit_ in self.unit_list
+				if any(self._names_equal(name_, unit_name, ignore_case) for name_, _ in unit_.names())]
+	
+	def _find_prefixed(self, unit_name:str, ignore_case:bool) -> list:
+		''' Units matching `unit_name` as a prefix plus a name that allows that kind of
+		prefix. The prefix is always matched case-sensitively; `ignore_case` applies
+		only to the name after it.'''
+		
+		found = {} # (unit index, prefix text) -> UnitDefinition, so one unit matched via two names counts once
 		for prefix in PREFIXES:
 			for mode, prefix_texts in ((PrefixMode.ABBREVIATED, prefix.symbols), (PrefixMode.EXPANDED, prefix.names)):
 				for prefix_text in prefix_texts:
 					if not unit_name.startswith(prefix_text) or len(unit_name) == len(prefix_text):
 						continue
 					base_name = unit_name[len(prefix_text):]
-					for unit_ in self.unit_list:
+					for idx, unit_ in enumerate(self.unit_list):
 						for name_, allowed in unit_.names():
-							if name_ == base_name and (mode & allowed):
-								candidates.append(unit_.with_prefix(prefix, prefix_text, base_name))
-
-		if len(candidates) > 1:
-			raise Exception(f"Ambiguous unit: {unit_name} could be any of {[c.name + ' (' + c.unit_type + ')' for c in candidates]}")
-
-		return candidates[0] if candidates else None
-
+							if (mode & allowed) and self._names_equal(name_, base_name, ignore_case):
+								found.setdefault((idx, prefix_text), unit_.with_prefix(prefix, prefix_text, name_))
+		
+		return list(found.values())
+	
 	def convert(self, value:float, from_unit:str, to_unit:str):
-
+		
 		from_obj = self.find_unit(from_unit)
 		to_obj = self.find_unit(to_unit)
-
+		
 		if from_obj is None:
 			raise Exception(f"Unrecognized unit type: {from_unit}")
-
+		
 		if to_obj is None:
 			raise Exception(f"Unrecognized unit type: {to_unit}")
-
+		
+		if from_obj.unit_type != to_obj.unit_type:
+			raise Exception(f"Incompatible units: cannot convert {from_unit} ({from_obj.unit_type}) to {to_unit} ({to_obj.unit_type})")
+		
 		si_val = from_obj.conversion_to_SI(value)
 		return to_obj.conversion_from_SI(si_val)
