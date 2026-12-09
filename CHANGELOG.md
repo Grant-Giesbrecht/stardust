@@ -21,9 +21,26 @@ Entries begin at 0.2.0; earlier releases predate this file.
   `EXPANDED` as in `kilometer`), so prefixed units no longer need their own
   `UnitDefinition`. Aliases may be given as `(name, PrefixMode)` tuples. The full
   SI prefix table (quecto to quetta) is in `stardust.units.PREFIXES`.
+- **New unit types in `UnitConverter`**: power (`W`, `dBm`, `dBW`, `hp`, `PS`,
+  `BTU/h`), frequency (`Hz`, `rpm`, `rad/s`), temperature (`K`, `degC`, `degF`,
+  `degR`; absolute temperatures only), time, current, resistance, capacitance,
+  inductance, charge (`C`, `Ah`), energy, mass and angle, plus `yd`, `nmi`, `Å`,
+  `AU`, `ly` and `pc` for length.
+- **Overloaded unit names**: `UnitDefinition(..., overloaded=True)` lets units of
+  different types share a name, ex: `F` (farad / Fahrenheit) and `C` (coulomb /
+  Celsius). `convert` picks the reading that matches the other unit's type, and
+  otherwise the SI unit, then prints a warning;
+  `UnitConverter(warn_on_ambiguity=False)` turns the warning off. `find_unit`
+  takes an optional `context_type` for the same purpose.
 
 ### Changed
 
+- **`UnitConverter`: `PA` is now peta-ampere, not pascal.** A case-sensitive
+  prefixed reading has always beaten a case-insensitive exact one; adding `A`
+  made `PA` such a reading. Use `Pa` or `pa`.
+- When a prefixed name splits more than one way (ex: `dah`), the reading with the
+  shortest prefix wins.
+- `in` → `m` conversion now uses the exact factor (was rounded to `39.3701`).
 - **`dict_to_tome` creates files with `libver="latest"`** (HDF5 superblock v3), so
   a tome can later be opened in SWMR mode to append a live recording. Files now
   need libhdf5 1.10+ to read, as the format specification already required; very
