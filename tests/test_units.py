@@ -349,3 +349,51 @@ def test_unresolvable_overload_raises():
     c.unit_list.append(UnitDefinition("t2", "Q", lambda x: x, lambda x: x, overloaded=True))
     with pytest.raises(Exception, match="none could be chosen"):
         c.find_unit("Q")
+
+
+# ------------------------------------------------------------------
+# Area and volume
+# ------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "value,from_u,to_u,expected",
+    [
+        # area: prefixes are squared
+        (1, "km2", "m2", 1e6),
+        (1, "m^2", "cm^2", 1e4),
+        (1, "mm²", "m²", 1e-6),
+        (1, "ft2", "in2", 144.0),
+        (1, "yd2", "sqft", 9.0),
+        (1, "mi2", "acre", 640.0),
+        (1, "ha", "m2", 1e4),
+        (1, "km2", "ha", 100.0),
+        (1, "square mile", "km2", 2.589988110336),
+        # volume: m3 prefixes are cubed, litre prefixes are not
+        (1, "m3", "L", 1000.0),
+        (1, "cm3", "mL", 1.0),
+        (1, "cc", "ml", 1.0),
+        (1, "L", "dm3", 1.0),
+        (1, "milliliter", "uL", 1000.0),
+        (1, "gal", "qt", 4.0),
+        (1, "qt", "pt", 2.0),
+        (1, "pt", "cup", 2.0),
+        (1, "cup", "fl oz", 8.0),
+        (1, "fl oz", "tbsp", 2.0),
+        (1, "tbsp", "tsp", 3.0),
+        (1, "gal", "in3", 231.0),
+        (1, "bbl", "gal", 42.0),
+        (1, "imp gal", "imp pt", 8.0),
+        (1, "imp pt", "imp fl oz", 20.0),
+        (1, "imp gal", "L", 4.54609),
+        (1, "ft3", "in3", 1728.0),
+    ],
+)
+def test_convert_area_volume(converter, value, from_u, to_u, expected):
+    assert converter.convert(value, from_u, to_u) == pytest.approx(expected, rel=1e-9)
+
+
+def test_area_and_volume_are_not_interchangeable(converter):
+    with pytest.raises(Exception, match="Incompatible units"):
+        converter.convert(1, "m2", "m3")
+    with pytest.raises(Exception, match="Incompatible units"):
+        converter.convert(1, "m2", "m")

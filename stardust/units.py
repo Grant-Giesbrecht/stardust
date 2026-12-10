@@ -95,7 +95,7 @@ class UnitDefinition:
 	ABBREVIATED_PREFIX = PrefixMode.ABBREVIATED
 	EXPANDED_PREFIX = PrefixMode.EXPANDED
 
-	def __init__(self, unit_type:str, name:str, to_SI, from_SI, is_SI:bool=False, aliases:list=None, allow_prefixes:PrefixMode=PrefixMode.NONE, overloaded:bool=False):
+	def __init__(self, unit_type:str, name:str, to_SI, from_SI, is_SI:bool=False, aliases:list=None, allow_prefixes:PrefixMode=PrefixMode.NONE, overloaded:bool=False, prefix_power:int=1):
 		'''
 		Args:
 			unit_type (str): Group of mutually convertible units, ex: "distance".
@@ -105,6 +105,9 @@ class UnitDefinition:
 			aliases (list): Other names for the unit. Each entry is either a string, which
 				accepts no prefixes, or a tuple `(name, PrefixMode)`, ex: `("meter", UnitDefinition.EXPANDED_PREFIX)`.
 			allow_prefixes (PrefixMode): Which prefixes the primary name accepts.
+			prefix_power (int): Power the prefix factor is raised to. A prefix applies before
+				the exponent, so `km2` is (1e3 m)^2 = 1e6 m^2: area units set 2, volume units 3.
+				Units that are not written as a power (ex: `L`) keep the default of 1.
 			overloaded (bool): This unit knowingly shares a name with a unit of another type
 				(ex: `F` is both farads and degrees Fahrenheit). When every unit a name matches is
 				overloaded, the lookup is resolved instead of raising: first by the type of the other
@@ -139,6 +142,8 @@ class UnitDefinition:
 
 		self.overloaded = overloaded # Shares a name with a unit of another type; see __init__ docstring
 
+		self.prefix_power = prefix_power # Prefix factor is raised to this power, ex: 2 for m2
+
 	def names(self):
 		''' Returns every (name, PrefixMode) pair this unit matches, primary name first.'''
 		return [(self.name, self.allow_prefixes)] + self.alias_prefixes
@@ -150,10 +155,10 @@ class UnitDefinition:
 	def with_prefix(self, prefix:Prefix, prefix_text:str, base_name:str):
 		''' Returns a new UnitDefinition for this unit scaled by `prefix`.'''
 
-		factor = prefix.factor
+		factor = prefix.factor ** self.prefix_power
 		to_SI = self.conversion_to_SI
 		from_SI = self.conversion_from_SI
-		return UnitDefinition(self.unit_type, prefix_text + base_name, lambda x: to_SI(x*factor), lambda x: from_SI(x)/factor, overloaded=self.overloaded)
+		return UnitDefinition(self.unit_type, prefix_text + base_name, lambda x: to_SI(x*factor), lambda x: from_SI(x)/factor, overloaded=self.overloaded, prefix_power=self.prefix_power)
 
 ELEC_POTENTIAL = "elec-potential-dc"
 ELEC_POTENTIAL_AC = "elec-potential-ac"
@@ -171,6 +176,8 @@ CHARGE = "charge"
 ENERGY = "energy"
 MASS = "mass"
 ANGLE = "angle"
+AREA = "area"
+VOLUME = "volume"
 
 def make_units():
 	unit_list = []
@@ -287,6 +294,37 @@ def make_units():
 	unit_list.append(UnitDefinition(ANGLE, "arcmin", lambda x: x*np.pi/10800, lambda x: x*10800/np.pi, aliases=["arcminute", "arcminutes"]))
 	unit_list.append(UnitDefinition(ANGLE, "arcsec", lambda x: x*np.pi/648000, lambda x: x*648000/np.pi, aliases=[("arcsecond", EXPD), ("arcseconds", EXPD)], allow_prefixes=ABBR)) # marcsec, milliarcsecond
 	unit_list.append(UnitDefinition(ANGLE, "grad", lambda x: x*np.pi/200, lambda x: x*200/np.pi, aliases=["gon", "gradian", "gradians"]))
+
+	# Area
+	# Prefixes apply before the exponent (km2 = 1e6 m2), hence prefix_power=2.
+	unit_list.append(UnitDefinition(AREA, "m2", lambda x: x, lambda x: x, True, aliases=[("m^2", ABBR), ("m²", ABBR), "square meter", "square meters", "square metre", "square metres", "sq m"], allow_prefixes=ABBR, prefix_power=2)) # km2, cm^2, mm²
+	unit_list.append(UnitDefinition(AREA, "ft2", lambda x: x*0.09290304, lambda x: x/0.09290304, aliases=["ft^2", "ft²", "sqft", "sq ft", "square foot", "square feet"]))
+	unit_list.append(UnitDefinition(AREA, "in2", lambda x: x*6.4516e-4, lambda x: x/6.4516e-4, aliases=["in^2", "in²", "sqin", "sq in", "square inch", "square inches"]))
+	unit_list.append(UnitDefinition(AREA, "yd2", lambda x: x*0.83612736, lambda x: x/0.83612736, aliases=["yd^2", "yd²", "sq yd", "square yard", "square yards"]))
+	unit_list.append(UnitDefinition(AREA, "mi2", lambda x: x*2589988.110336, lambda x: x/2589988.110336, aliases=["mi^2", "mi²", "sq mi", "square mile", "square miles"]))
+	unit_list.append(UnitDefinition(AREA, "acre", lambda x: x*4046.8564224, lambda x: x/4046.8564224, aliases=["acres", "ac"])) # international acre
+	unit_list.append(UnitDefinition(AREA, "ha", lambda x: x*1e4, lambda x: x/1e4, aliases=["hectare", "hectares"])) # exact name beats hecto-"a"
+
+	# Volume
+	# US customary is the default for gal/qt/pt/cup/fl oz; imperial variants carry an "imp" name.
+	unit_list.append(UnitDefinition(VOLUME, "m3", lambda x: x, lambda x: x, True, aliases=[("m^3", ABBR), ("m³", ABBR), "cubic meter", "cubic meters", "cubic metre", "cubic metres"], allow_prefixes=ABBR, prefix_power=3)) # cm3, mm^3
+	unit_list.append(UnitDefinition(VOLUME, "L", lambda x: x*1e-3, lambda x: x/1e-3, aliases=[("l", ABBR), ("liter", EXPD), ("liters", EXPD), ("litre", EXPD), ("litres", EXPD)], allow_prefixes=ABBR)) # mL, ml, milliliter
+	unit_list.append(UnitDefinition(VOLUME, "cc", lambda x: x*1e-6, lambda x: x/1e-6)) # = cm3
+	unit_list.append(UnitDefinition(VOLUME, "ft3", lambda x: x*0.028316846592, lambda x: x/0.028316846592, aliases=["ft^3", "ft³", "cuft", "cu ft", "cubic foot", "cubic feet"]))
+	unit_list.append(UnitDefinition(VOLUME, "in3", lambda x: x*1.6387064e-5, lambda x: x/1.6387064e-5, aliases=["in^3", "in³", "cuin", "cu in", "cubic inch", "cubic inches"]))
+	unit_list.append(UnitDefinition(VOLUME, "yd3", lambda x: x*0.764554857984, lambda x: x/0.764554857984, aliases=["yd^3", "yd³", "cu yd", "cubic yard", "cubic yards"]))
+	unit_list.append(UnitDefinition(VOLUME, "gal", lambda x: x*3.785411784e-3, lambda x: x/3.785411784e-3, aliases=["gallon", "gallons", "US gal", "gal_US"]))
+	unit_list.append(UnitDefinition(VOLUME, "qt", lambda x: x*9.46352946e-4, lambda x: x/9.46352946e-4, aliases=["quart", "quarts", "US qt", "qt_US"])) # US liquid quart
+	unit_list.append(UnitDefinition(VOLUME, "pt", lambda x: x*4.73176473e-4, lambda x: x/4.73176473e-4, aliases=["pint", "pints", "US pt", "pt_US"])) # US liquid pint
+	unit_list.append(UnitDefinition(VOLUME, "cup", lambda x: x*2.365882365e-4, lambda x: x/2.365882365e-4, aliases=["cups"])) # US customary cup (1/2 pint)
+	unit_list.append(UnitDefinition(VOLUME, "fl oz", lambda x: x*2.95735295625e-5, lambda x: x/2.95735295625e-5, aliases=["floz", "fluid ounce", "fluid ounces", "US fl oz", "floz_US"]))
+	unit_list.append(UnitDefinition(VOLUME, "tbsp", lambda x: x*1.478676478125e-5, lambda x: x/1.478676478125e-5, aliases=["tablespoon", "tablespoons"])) # US
+	unit_list.append(UnitDefinition(VOLUME, "tsp", lambda x: x*4.92892159375e-6, lambda x: x/4.92892159375e-6, aliases=["teaspoon", "teaspoons"])) # US
+	unit_list.append(UnitDefinition(VOLUME, "bbl", lambda x: x*0.158987294928, lambda x: x/0.158987294928, aliases=["barrel", "barrels"])) # oil barrel, 42 US gal
+	unit_list.append(UnitDefinition(VOLUME, "imp gal", lambda x: x*4.54609e-3, lambda x: x/4.54609e-3, aliases=["gal_imp", "UK gal", "imperial gallon", "imperial gallons"]))
+	unit_list.append(UnitDefinition(VOLUME, "imp qt", lambda x: x*1.1365225e-3, lambda x: x/1.1365225e-3, aliases=["qt_imp", "UK qt", "imperial quart", "imperial quarts"]))
+	unit_list.append(UnitDefinition(VOLUME, "imp pt", lambda x: x*5.6826125e-4, lambda x: x/5.6826125e-4, aliases=["pt_imp", "UK pt", "imperial pint", "imperial pints"]))
+	unit_list.append(UnitDefinition(VOLUME, "imp fl oz", lambda x: x*2.84130625e-5, lambda x: x/2.84130625e-5, aliases=["floz_imp", "UK fl oz", "imperial fluid ounce", "imperial fluid ounces"]))
 
 	return unit_list
 

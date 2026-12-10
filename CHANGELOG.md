@@ -26,6 +26,11 @@ Entries begin at 0.2.0; earlier releases predate this file.
   `degR`; absolute temperatures only), time, current, resistance, capacitance,
   inductance, charge (`C`, `Ah`), energy, mass and angle, plus `yd`, `nmi`, `Å`,
   `AU`, `ly` and `pc` for length.
+- **Area and volume in `UnitConverter`**: `m2`, `ft2`, `in2`, `yd2`, `mi2`,
+  `acre`, `ha`; `m3`, `L`, `cc`, `ft3`, `in3`, `yd3`, `bbl`, US customary `gal`,
+  `qt`, `pt`, `cup`, `fl oz`, `tbsp`, `tsp`, and imperial `imp gal`, `imp qt`,
+  `imp pt`, `imp fl oz`. A new `UnitDefinition(..., prefix_power=n)` raises the
+  prefix factor to a power, so `km2` is 1e6 m2 and `cm3` is 1e-6 m3.
 - **Overloaded unit names**: `UnitDefinition(..., overloaded=True)` lets units of
   different types share a name, ex: `F` (farad / Fahrenheit) and `C` (coulomb /
   Celsius). `convert` picks the reading that matches the other unit's type, and
