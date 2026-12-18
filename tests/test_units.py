@@ -397,3 +397,121 @@ def test_area_and_volume_are_not_interchangeable(converter):
         converter.convert(1, "m2", "m3")
     with pytest.raises(Exception, match="Incompatible units"):
         converter.convert(1, "m2", "m")
+
+
+# ------------------------------------------------------------------
+# Unit IDs
+# ------------------------------------------------------------------
+
+def _uid_constants():
+    from stardust.units import UNITS
+    return {k: v for k, v in vars(UNITS).items() if not k.startswith("_")}
+
+
+def test_every_unit_has_exactly_one_constant(converter):
+    uids = [u.uid for u in converter.unit_list]
+    values = list(_uid_constants().values())
+    assert None not in uids
+    assert len(uids) == len(set(uids))
+    assert sorted(uids) == sorted(values)
+    for uid in values:
+        assert uid.isascii() and uid == uid.lower() and " " not in uid
+
+
+def test_every_constant_looks_up_its_own_unit(converter, capsys):
+    for const, uid in _uid_constants().items():
+        assert converter.find_unit(uid).uid == uid, const
+    assert capsys.readouterr().out == ""  # an ID is never ambiguous
+
+
+def test_every_prefixed_unit_id_leads_back_to_it(converter):
+    from stardust.units import PREFIXES
+    for unit_ in converter.unit_list:
+        if not unit_.accepts_prefixes():
+            continue
+        for prefix in PREFIXES:
+            scaled = unit_.with_prefix(prefix)
+            assert scaled.uid == f"{unit_.uid}:{prefix.names[0]}"
+            found = converter.find_unit(scaled.uid)
+            assert found.conversion_to_SI(1.0) == pytest.approx(scaled.conversion_to_SI(1.0))
+
+
+@pytest.mark.parametrize(
+    "value,from_u,to_u,expected",
+    [
+        (1000, "distance:mil", "in", 1.0),
+        (6400, "angle:mil_nato", "deg", 360.0),
+        (6000, "angle:mil_soviet", "deg", 360.0),
+        (6300, "angle:mil_swedish", "deg", 360.0),
+        (32, "temperature:fahrenheit", "K", 273.15),
+        (1, "capacitance:farad", "uF", 1e6),
+        (1, "distance:meter:kilo", "m", 1000.0),
+        (1, "DISTANCE:Meter:KILO", "m", 1000.0),
+        (1, "distance:meter:deka", "m", 10.0),
+        (1, "area:square_meter:kilo", "m2", 1e6),
+        (1, "mass:gram:kilo", "g", 1000.0),
+        (1, "volume:cubic_meter:centi", "mL", 1.0),
+    ],
+)
+def test_convert_by_id(converter, value, from_u, to_u, expected):
+    assert converter.convert(value, from_u, to_u) == pytest.approx(expected, rel=1e-9)
+
+
+@pytest.mark.parametrize(
+    "name,uid",
+    [
+        ("kΩ", "resistance:ohm:kilo"),
+        ("kiloohm", "resistance:ohm:kilo"),
+        ("µV", "electric_potential_dc:volt:micro"),
+        ("millimetre", "distance:meter:milli"),
+        ("Å", "distance:angstrom"),
+        ("kg", "mass:gram:kilo"),
+        ("kilogram", "mass:gram:kilo"),
+        ("cm3", "volume:cubic_meter:centi"),
+    ],
+)
+def test_spellings_share_one_uid(converter, name, uid):
+    assert converter.find_unit(name).uid == uid
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "distance:m",                     # a unit name is not an ID
+        "distance:meter:k",               # prefixes are spelled out
+        "distance:meter:",
+        "distance:meter:kilo:milli",
+        "mass:gram:kilo:milli",
+        "temperature:fahrenheit:kilo",    # takes no prefixes
+        "nonsense:meter",
+    ],
+)
+def test_bad_ids_are_unrecognized(converter, name):
+    assert converter.find_unit(name) is None
+
+
+def test_convert_with_constants(converter):
+    from stardust.units import UNITS
+    assert converter.convert(1000, UNITS.DISTANCE_MIL, UNITS.DISTANCE_INCH) == pytest.approx(1.0)
+    assert converter.convert(6300, UNITS.ANGLE_MIL_SE, UNITS.ANGLE_DEGREE) == pytest.approx(360.0)
+
+
+def test_renaming_a_unit_keeps_its_id(converter):
+    unit_ = converter.find_unit("m")
+    unit_.name = "metre"
+    assert unit_.uid == "distance:meter"
+
+
+def test_bare_mil_is_the_length_unit(converter):
+    assert converter.find_unit("mil").uid == "distance:mil"
+
+
+@pytest.mark.parametrize("encoding", ["cp1252", "ascii", "utf-8"])
+def test_view_unit_list_with_limited_console_encoding(converter, monkeypatch, encoding):
+    import io
+    buffer = io.BytesIO()
+    stream = io.TextIOWrapper(buffer, encoding=encoding)
+    monkeypatch.setattr("sys.stdout", stream)
+    converter.view_unit_list()
+    stream.flush()
+    assert b"resistance:ohm" in buffer.getvalue()

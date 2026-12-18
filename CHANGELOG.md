@@ -31,6 +31,12 @@ Entries begin at 0.2.0; earlier releases predate this file.
   `qt`, `pt`, `cup`, `fl oz`, `tbsp`, `tsp`, and imperial `imp gal`, `imp qt`,
   `imp pt`, `imp fl oz`. A new `UnitDefinition(..., prefix_power=n)` raises the
   prefix factor to a power, so `km2` is 1e6 m2 and `cm3` is 1e-6 m3.
+- **Unit IDs**: every unit has a fixed, spelled-out `uid`, ex: `"distance:meter"`,
+  with constants in `stardust.units.UNITS`. A prefixed unit appends the prefix
+  name (`"distance:meter:kilo"`). `convert` and `find_unit` accept IDs, ignoring
+  case. IDs are assigned by hand, so editing a unit's names never changes them.
+- **Angular mils**: `mil_nato`, `mil_soviet` and `mil_swedish`. A bare `mil` is
+  still the length unit.
 - **Overloaded unit names**: `UnitDefinition(..., overloaded=True)` lets units of
   different types share a name, ex: `F` (farad / Fahrenheit) and `C` (coulomb /
   Celsius). `convert` picks the reading that matches the other unit's type, and
